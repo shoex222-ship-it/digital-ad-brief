@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>數位廣告投放專案需求單｜Digital Ad Brief</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts (Noto Sans TC 與 Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            indigoDeep: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              800: '#312e81',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 平滑捲動與細緻表單焦點樣式 */
+    html {
+      scroll-behavior: smooth;
+    }
+    input[type="checkbox"]:checked + span,
+    input[type="radio"]:checked + span {
+      color: #1e1b4b;
+      font-weight: 500;
+    }
+    .option-card:has(input:checked) {
+      border-color: #4338ca;
+      background-color: #eef2ff;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部代理商設定列（可摺疊，方便行銷人員設定接收信箱） -->
+  <div class="bg-indigoDeep-900 text-indigo-100 text-sm">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between py-2.5">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400" id="email-status-dot"></span>
+          <span class="text-xs sm:text-sm" id="email-status-text">代理商接收信箱：尚未設定（送出時將提供備援寄送選項）</span>
+        </div>
+        <button type="button" id="toggle-settings-btn" class="text-xs font-medium text-white bg-indigoDeep-800 hover:bg-indigoDeep-700 px-3 py-1 rounded-full transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>設定接收信箱</span>
+        </button>
+      </div>
+      
+      <!-- 摺疊設定內容 -->
+      <div id="settings-panel" class="hidden pb-4 pt-2 border-t border-indigoDeep-800">
+        <div class="bg-indigoDeep-800/60 rounded-xl p-4 space-y-3">
+          <p class="text-xs text-indigo-200 leading-relaxed">
+            <strong>代理商用設定：</strong>輸入欲接收客戶表單的 Email 地址後，客戶點擊送出時，系統將透過 <a href="https://formsubmit.co/" target="_blank" rel="noopener noreferrer" class="underline text-white hover:text-indigo-200">FormSubmit.co</a> 免費無後端服務直接將結構化資料寄送至該信箱。（首次使用時，FormSubmit 會寄送一封驗證信給該信箱，點擊啟用即可開始收信。）
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="email" id="agency-email-input" placeholder="例如：account@your-agency.com" class="flex-1 px-3 py-2 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <button type="button" id="save-email-btn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg text-sm transition whitespace-nowrap">
+              儲存設定
+            </button>
+          </div>
+          <p class="text-[11px] text-indigo-300">
+            * 提示：您也可以在網址後方加上 <code>?to=您的信箱</code>（例如 <code>index.html?to=hi@agency.com</code>），直接將專屬連結傳給客戶，表單就會自動帶入接收信箱！
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁首品牌標題區 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- 可自由替換的簡潔幾何 Logo -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigoDeep-700 to-indigoDeep-900 flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0">
+          M
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-indigoDeep-900 leading-tight">數位廣告投放專案需求單</h1>
+          <p class="text-xs text-slate-500">Digital Advertising Campaign Brief · 整合行銷顧問團隊</p>
+        </div>
+      </div>
+      <!-- 填寫進度條 -->
+      <div class="flex items-center gap-3 min-w-[160px]">
+        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-indigoDeep-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <span id="progress-text" class="text-xs font-semibold text-indigoDeep-700 w-10 text-right">0%</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要表單容器 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8">
+    <!-- 引導說明卡片 -->
+    <div class="bg-indigoDeep-50 border border-indigoDeep-100 rounded-2xl p-5 sm:p-6 mb-8">
+      <h2 class="text-indigoDeep-900 font-semibold text-base mb-1.5">您好，歡迎啟動本次數位廣告專案！</h2>
+      <p class="text-slate-600 text-sm leading-relaxed">
+        為了協助我們的顧問團隊更精準地規劃媒體策略、受眾輪廓與素材方向，請協助填寫以下需求資訊。標示 <span class="text-rose-500 font-bold">*</span> 為必填欄位，其餘項目若暫時沒有想法，亦可留空或備註「交由顧問建議」，填寫時間約需 3～5 分鐘。
+      </p>
+    </div>
+
+    <!-- 錯誤提示訊息框（送出驗證失敗時顯示） -->
+    <div id="validation-banner" class="hidden mb-6 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div class="text-sm">
+        <p class="font-semibold">尚有必填欄位未填寫完整</p>
+        <p class="text-rose-700 mt-0.5" id="validation-message">請檢查紅色標示的欄位後再重新送出。</p>
+      </div>
+    </div>
+
+    <form id="brief-form" novalidate class="space-y-6">
+
+      <!-- 區塊一：專案基本資訊 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">1</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">專案基本資訊</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div>
+            <label for="company" class="block text-sm font-medium text-slate-700 mb-1.5">公司／品牌名稱 <span class="text-rose-500">*</span></label>
+            <input type="text" id="company" name="公司／品牌名稱" required placeholder="例如：晨光生活選物" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="project" class="block text-sm font-medium text-slate-700 mb-1.5">專案／活動名稱 <span class="text-rose-500">*</span></label>
+            <input type="text" id="project" name="專案／活動名稱" required placeholder="例如：2027 春季新品上市波段" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="contactName" class="block text-sm font-medium text-slate-700 mb-1.5">主要聯絡人與職稱 <span class="text-rose-500">*</span></label>
+            <input type="text" id="contactName" name="主要聯絡人與職稱" required placeholder="例如：林小姐 / 行銷經理" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="contactInfo" class="block text-sm font-medium text-slate-700 mb-1.5">聯絡方式（Email / LINE / 電話） <span class="text-rose-500">*</span></label>
+            <input type="text" id="contactInfo" name="聯絡方式" required placeholder="例如：lin@brand.com / LINE: @lin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-1">
+          <div>
+            <label for="startDate" class="block text-sm font-medium text-slate-700 mb-1.5">預計走期（開始）</label>
+            <input type="date" id="startDate" name="預計開始日期" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="endDate" class="block text-sm font-medium text-slate-700 mb-1.5">預計走期（結束）</label>
+            <input type="date" id="endDate" name="預計結束日期" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="campaignNote" class="block text-sm font-medium text-slate-700 mb-1.5">檔期備註</label>
+            <input type="text" id="campaignNote" name="檔期備註" placeholder="例如：配合雙11 / 週年慶" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div>
+          <label for="keyDates" class="block text-sm font-medium text-slate-700 mb-1.5">重要時程備註</label>
+          <textarea id="keyDates" name="重要時程備註" rows="2" placeholder="例如：新品上市日、實體活動日、內部審稿截稿日等..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+        </div>
+      </section>
+
+      <!-- 區塊二：行銷目標與預期成效（KPI） -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">2</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">行銷目標與預期成效（KPI）</h3>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2.5">本次廣告投放的首要目標為何？（可複選）</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="品牌曝光／知名度提升" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">品牌曝光／知名度</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="網站流量導流" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">網站流量導流</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="互動與粉專經營" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">互動與粉專經營</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="名單收集／詢問表單" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">名單收集／表單</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="電商轉換／直接下單" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">電商轉換／下單</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="App 下載／安裝" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">App 下載／安裝</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="線下門市導流" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">線下門市導流</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="行銷目標" value="其他" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">其他</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <p class="text-sm font-medium text-slate-700 mb-3">預期達成的量化指標（若有歷史數據可供參考請一併填寫）</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="kpiCpa" class="block text-xs font-medium text-slate-500 mb-1">目標 CPA / CPL</label>
+              <input type="text" id="kpiCpa" name="目標CPA_CPL" placeholder="例如：NT$ 300 內" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            </div>
+            <div>
+              <label for="kpiRoas" class="block text-xs font-medium text-slate-500 mb-1">目標 ROAS</label>
+              <input type="text" id="kpiRoas" name="目標ROAS" placeholder="例如：3.5 以上" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            </div>
+            <div>
+              <label for="kpiVolume" class="block text-xs font-medium text-slate-500 mb-1">目標名單數／訂單數</label>
+              <input type="text" id="kpiVolume" name="目標名單或訂單數" placeholder="例如：200 筆 / 月" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            </div>
+            <div>
+              <label for="kpiAov" class="block text-xs font-medium text-slate-500 mb-1">過往平均客單價 (AOV)</label>
+              <input type="text" id="kpiAov" name="平均客單價AOV" placeholder="例如：NT$ 1,500" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊三：目標受眾（TA） -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">3</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">目標受眾（Target Audience）</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">性別</label>
+            <div class="flex gap-2">
+              <label class="option-card flex-1 text-center py-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition text-sm">
+                <input type="radio" name="TA性別" value="不限" class="sr-only" checked>
+                <span>不限</span>
+              </label>
+              <label class="option-card flex-1 text-center py-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition text-sm">
+                <input type="radio" name="TA性別" value="男" class="sr-only">
+                <span>男</span>
+              </label>
+              <label class="option-card flex-1 text-center py-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition text-sm">
+                <input type="radio" name="TA性別" value="女" class="sr-only">
+                <span>女</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label for="taAge" class="block text-sm font-medium text-slate-700 mb-1.5">年齡層</label>
+            <input type="text" id="taAge" name="TA年齡層" placeholder="例如：25 - 45 歲" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="taRegion" class="block text-sm font-medium text-slate-700 mb-1.5">地區</label>
+            <input type="text" id="taRegion" name="TA地區" placeholder="例如：全台、雙北、門市周圍" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="taLang" class="block text-sm font-medium text-slate-700 mb-1.5">語言</label>
+            <input type="text" id="taLang" name="TA語言" placeholder="例如：繁體中文" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div>
+            <label for="taDesc" class="block text-sm font-medium text-slate-700 mb-1.5">核心客群描述</label>
+            <textarea id="taDesc" name="核心客群描述" rows="2" placeholder="例如：重視生活品質的都會上班族、家有 0-3 歲幼兒的新手媽媽..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+          </div>
+          <div>
+            <label for="taPain" class="block text-sm font-medium text-slate-700 mb-1.5">受眾痛點與購買動機</label>
+            <textarea id="taPain" name="受眾痛點與動機" rows="2" placeholder="他們為什麼需要你的產品？目前遇到什麼問題或渴望？" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2">既有名單資產（用於再行銷／建立類似受眾）</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="既有名單資產" value="有舊客 Email / 手機名單可匯入" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">有舊客 Email / 手機名單</span>
+            </label>
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="既有名單資產" value="網站已有追蹤碼可抓取訪客名單" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">已有追蹤碼訪客名單</span>
+            </label>
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="既有名單資產" value="目前無名單，需從零開始開發" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">無名單，從零開始開發</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊四：推廣產品／服務資訊 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">4</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">推廣產品／服務資訊</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div>
+            <label for="productName" class="block text-sm font-medium text-slate-700 mb-1.5">主推產品／服務名稱</label>
+            <input type="text" id="productName" name="主推產品名稱" placeholder="例如：極簡無線吸塵器 Pro" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="productOffer" class="block text-sm font-medium text-slate-700 mb-1.5">活動優惠／誘因（Offer）</label>
+            <input type="text" id="productOffer" name="活動優惠Offer" placeholder="例如：新客現折 200、買一送一、限時免運" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2">三大核心賣點（USP，相較競品為什麼選你們？）</label>
+          <div class="space-y-2.5">
+            <input type="text" id="usp1" name="核心賣點1" placeholder="賣點 1：例如，業界最輕 980g，單手打掃不費力" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            <input type="text" id="usp2" name="核心賣點2" placeholder="賣點 2：例如，續航力達 60 分鐘，大坪數一次搞定" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+            <input type="text" id="usp3" name="核心賣點3" placeholder="賣點 3：例如，原廠三年保固，免費到府收送" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div>
+          <label for="restrictions" class="block text-sm font-medium text-slate-700 mb-1.5">法規限制或品牌溝通禁忌</label>
+          <textarea id="restrictions" name="法規或溝通禁忌" rows="2" placeholder="例如：化妝品／保健品不可宣稱療效、禁用特定字眼或顏色..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+        </div>
+      </section>
+
+      <!-- 區塊五：預算與媒體平台規劃 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">5</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">預算與媒體平台規劃</h3>
+        </div>
+
+        <div>
+          <label for="budget" class="block text-sm font-medium text-slate-700 mb-1.5">本次廣告總預算（未稅，請註明是否包含媒體費與代操服務費）</label>
+          <input type="text" id="budget" name="廣告總預算" placeholder="例如：NT$ 150,000（已含媒體費與代操費）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2.5">偏好／希望投放的平台（可複選）</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="Meta (FB / IG)" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">Meta (Facebook / IG)</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="Google (搜尋/GDN/YouTube/PMax)" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">Google (搜尋/YT/PMax)</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="LINE LAP 成效型廣告" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">LINE (LAP 成效型)</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="TikTok / Dcard / 小紅書" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">TikTok / Dcard / 小紅書</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="其他平台" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">其他平台</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="偏好投放平台" value="不確定，交由代理商評估" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">不確定，交由評估</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊六：廣告素材與文案需求 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">6</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">廣告素材與文案需求</h3>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2">素材提供方式</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="素材提供方式" value="客戶自備完稿素材" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">客戶自備完稿素材</span>
+            </label>
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="素材提供方式" value="客戶提供原始檔，代理商協助排版剪輯" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">客戶提供原始檔協助排版剪輯</span>
+            </label>
+            <label class="option-card flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="radio" name="素材提供方式" value="需由代理商全權企劃與製作" class="mt-0.5 w-4 h-4 text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">代理商全權企劃製作</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div>
+            <label for="assetTypes" class="block text-sm font-medium text-slate-700 mb-1.5">預計可提供的素材類型</label>
+            <input type="text" id="assetTypes" name="素材類型" placeholder="例如：靜態圖、輪播圖、Reels 短影音、KOL 授權素材" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+          <div>
+            <label for="brandAssetsUrl" class="block text-sm font-medium text-slate-700 mb-1.5">品牌視覺規範／雲端連結</label>
+            <input type="url" id="brandAssetsUrl" name="品牌素材雲端連結" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊七：導流目的地與數據追蹤 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">7</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">導流目的地與數據追蹤</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="destType" class="block text-sm font-medium text-slate-700 mb-1.5">導向頁面類型</label>
+            <select id="destType" name="導向頁面類型" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+              <option value="">請選擇...</option>
+              <option value="官方網站／活動頁">官方網站／活動頁</option>
+              <option value="電商平台賣場 (蝦皮/momo等)">電商平台賣場 (蝦皮/momo等)</option>
+              <option value="社群私訊 (Messenger/IG/LINE)">社群私訊 (Messenger/IG/LINE)</option>
+              <option value="平台內建名單表單 (Lead Form)">平台內建名單表單 (Lead Form)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="destUrl" class="block text-sm font-medium text-slate-700 mb-1.5">導向網址（Landing Page URL）</label>
+            <input type="url" id="destUrl" name="導向網址" placeholder="https://www.yourbrand.com/campaign" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-2.5">目前網站已安裝的追蹤工具（可複選）</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="Meta Pixel / CAPI" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">Meta Pixel / CAPI</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="Google Analytics 4 (GA4)" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">GA4</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="Google Tag Manager (GTM)" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">GTM</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="Google Ads 轉換追蹤碼" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">Google Ads 追蹤碼</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="LINE Tag" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">LINE Tag</span>
+            </label>
+            <label class="option-card flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+              <input type="checkbox" name="已安裝追蹤工具" value="尚未安裝／不清楚" class="w-4 h-4 rounded text-indigoDeep-600 focus:ring-indigoDeep-500">
+              <span class="text-sm text-slate-700">尚未安裝／不清楚</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 區塊八：競品與風格參考 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <span class="w-7 h-7 rounded-lg bg-indigoDeep-100 text-indigoDeep-800 font-bold text-sm flex items-center justify-center">8</span>
+          <h3 class="text-base sm:text-lg font-bold text-indigoDeep-900">競品與風格參考</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div>
+            <label for="competitors" class="block text-sm font-medium text-slate-700 mb-1.5">主要競爭對手（2～3 家，可附網址或粉專）</label>
+            <textarea id="competitors" name="主要競爭對手" rows="3" placeholder="1. &#10;2. &#10;3. " class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+          </div>
+          <div>
+            <label for="styleRef" class="block text-sm font-medium text-slate-700 mb-1.5">喜歡的廣告風格／同業案例參考（選填）</label>
+            <textarea id="styleRef" name="風格與案例參考" rows="3" placeholder="可貼上覺得不錯的廣告貼文、影片連結或風格關鍵字（例如：幽默搞笑、質感極簡、開箱實測）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigoDeep-500/20 focus:border-indigoDeep-600 transition"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 送出按鈕區 -->
+      <div class="pt-4 pb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-xs text-slate-500 text-center sm:text-left">
+          送出前可再確認一次必填欄位，資料送出後我們將於 1～2 個工作日內與您聯繫。
+        </p>
+        <button type="submit" id="submit-btn" class="w-full sm:w-auto px-8 py-3.5 bg-indigoDeep-800 hover:bg-indigoDeep-900 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base">
+          <svg id="submit-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+          <span id="submit-text">送出需求單</span>
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <!-- 結果 Modal（送出成功 / 備援操作） -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start gap-3 mb-4">
+        <div id="modal-icon-wrapper" class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">需求單已成功送出！</h3>
+          <p id="modal-desc" class="text-sm text-slate-600 mt-1">感謝您的填寫，我們已收到您的數位廣告專案需求。</p>
+        </div>
+      </div>
+
+      <!-- 預覽整理好的純文字摘要 -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">需求單內容摘要</label>
+        <textarea id="summary-preview" readonly rows="8" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-mono leading-relaxed focus:outline-none"></textarea>
+      </div>
+
+      <!-- 備援與快捷按鈕 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+        <button type="button" id="mailto-btn" class="px-3 py-2.5 bg-indigoDeep-50 hover:bg-indigoDeep-100 text-indigoDeep-800 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 border border-indigoDeep-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span>用 Email 寄出</span>
+        </button>
+        <button type="button" id="copy-btn" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span id="copy-btn-text">一鍵複製內容</span>
+        </button>
+        <button type="button" id="download-btn" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>下載 .txt 檔</span>
+        </button>
+      </div>
+
+      <button type="button" id="close-modal-btn" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-medium transition">
+        關閉視窗
+      </button>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-400">
+      © 2027 Digital Ad Brief Form · 本表單僅供專案需求評估與顧問聯繫使用
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 代理商接收信箱設定（支援 localStorage 與 URL 參數 ?to=email）
+    // =========================================================================
+    const STORAGE_KEY = 'digital_ad_brief_agency_email';
+    let agencyEmail = '';
+
+    const toggleSettingsBtn = document.getElementById('toggle-settings-btn');
+    const settingsPanel = document.getElementById('settings-panel');
+    const agencyEmailInput = document.getElementById('agency-email-input');
+    const saveEmailBtn = document.getElementById('save-email-btn');
+    const emailStatusDot = document.getElementById('email-status-dot');
+    const emailStatusText = document.getElementById('email-status-text');
+
+    function updateEmailStatusUI() {
+      if (agencyEmail) {
+        emailStatusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        emailStatusText.textContent = `代理商接收信箱：${agencyEmail}`;
+        agencyEmailInput.value = agencyEmail;
+      } else {
+        emailStatusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+        emailStatusText.textContent = '代理商接收信箱：尚未設定（送出時將提供備援寄送選項）';
+      }
+    }
+
+    function initAgencyEmail() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramEmail = urlParams.get('to');
+        if (paramEmail && paramEmail.includes('@')) {
+          agencyEmail = paramEmail.trim();
+        } else {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) agencyEmail = saved.trim();
+        }
+      } catch (e) {
+        // 忽略受限環境下的 localStorage 錯誤
+      }
+      updateEmailStatusUI();
+    }
+
+    toggleSettingsBtn.addEventListener('click', () => {
+      settingsPanel.classList.toggle('hidden');
+    });
+
+    saveEmailBtn.addEventListener('click', () => {
+      const val = agencyEmailInput.value.trim();
+      if (val && !val.includes('@')) {
+        agencyEmailInput.focus();
+        agencyEmailInput.classList.add('ring-2', 'ring-rose-500');
+        return;
+      }
+      agencyEmailInput.classList.remove('ring-2', 'ring-rose-500');
+      agencyEmail = val;
+      try {
+        if (agencyEmail) {
+          localStorage.setItem(STORAGE_KEY, agencyEmail);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (e) {}
+      updateEmailStatusUI();
+      settingsPanel.classList.add('hidden');
+    });
+
+    initAgencyEmail();
+
+    // =========================================================================
+    // 2. 填寫進度條即時計算
+    // =========================================================================
+    const form = document.getElementById('brief-form');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+
+    function updateProgress() {
+      const trackedIds = [
+        'company', 'project', 'contactName', 'contactInfo',
+        'startDate', 'productName', 'productOffer', 'budget', 'destUrl'
+      ];
+      let filled = 0;
+      trackedIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.trim() !== '') filled++;
+      });
+      if (form.querySelectorAll('input[name="行銷目標"]:checked').length > 0) filled++;
+      if (form.querySelectorAll('input[name="偏好投放平台"]:checked').length > 0) filled++;
+
+      const pct = Math.round((filled / (trackedIds.length + 2)) * 100);
+      progressBar.style.width = `${pct}%`;
+      progressText.textContent = `${pct}%`;
+    }
+
+    form.addEventListener('input', updateProgress);
+    form.addEventListener('change', updateProgress);
+
+    // =========================================================================
+    // 3. 收集表單資料並產生結構化物件與純文字摘要
+    // =========================================================================
+    function collectFormData() {
+      const getCheckedValues = (name) => {
+        return Array.from(form.querySelectorAll(`input[name="${name}"]:checked`))
+          .map(el => el.value)
+          .join('、') || '未選擇';
+      };
+      const getVal = (id) => (document.getElementById(id)?.value.trim() || '未填寫');
+
+      const dataObj = {
+        '公司／品牌名稱': getVal('company'),
+        '專案／活動名稱': getVal('project'),
+        '主要聯絡人與職稱': getVal('contactName'),
+        '聯絡方式': getVal('contactInfo'),
+        '預計走期': `${getVal('startDate')} 至 ${getVal('endDate')}`,
+        '檔期備註': getVal('campaignNote'),
+        '重要時程備註': getVal('keyDates'),
+        '首要行銷目標': getCheckedValues('行銷目標'),
+        '目標 CPA / CPL': getVal('kpiCpa'),
+        '目標 ROAS': getVal('kpiRoas'),
+        '目標名單數／訂單數': getVal('kpiVolume'),
+        '過往平均客單價 (AOV)': getVal('kpiAov'),
+        'TA 性別': getCheckedValues('TA性別'),
+        'TA 年齡層': getVal('taAge'),
+        'TA 地區': getVal('taRegion'),
+        'TA 語言': getVal('taLang'),
+        '核心客群描述': getVal('taDesc'),
+        '受眾痛點與動機': getVal('taPain'),
+        '既有名單資產': getCheckedValues('既有名單資產'),
+        '主推產品名稱': getVal('productName'),
+        '活動優惠 (Offer)': getVal('productOffer'),
+        '核心賣點 1': getVal('usp1'),
+        '核心賣點 2': getVal('usp2'),
+        '核心賣點 3': getVal('usp3'),
+        '法規或溝通禁忌': getVal('restrictions'),
+        '廣告總預算 (未稅)': getVal('budget'),
+        '偏好投放平台': getCheckedValues('偏好投放平台'),
+        '素材提供方式': getCheckedValues('素材提供方式'),
+        '預計素材類型': getVal('assetTypes'),
+        '品牌視覺規範／雲端連結': getVal('brandAssetsUrl'),
+        '導向頁面類型': getVal('destType'),
+        '導向網址': getVal('destUrl'),
+        '已安裝追蹤工具': getCheckedValues('已安裝追蹤工具'),
+        '主要競爭對手': getVal('competitors'),
+        '喜歡的風格／案例參考': getVal('styleRef'),
+      };
+
+      const lines = [
+        '【數位廣告投放專案需求單 / Digital Ad Brief】',
+        '========================================',
+        '一、專案基本資訊',
+        `• 公司／品牌名稱：${dataObj['公司／品牌名稱']}`,
+        `• 專案／活動名稱：${dataObj['專案／活動名稱']}`,
+        `• 主要聯絡人與職稱：${dataObj['主要聯絡人與職稱']}`,
+        `• 聯絡方式：${dataObj['聯絡方式']}`,
+        `• 預計走期：${dataObj['預計走期']}（檔期：${dataObj['檔期備註']}）`,
+        `• 重要時程備註：${dataObj['重要時程備註']}`,
+        '',
+        '二、行銷目標與預期成效（KPI）',
+        `• 首要目標：${dataObj['首要行銷目標']}`,
+        `• 目標 CPA/CPL：${dataObj['目標 CPA / CPL']}`,
+        `• 目標 ROAS：${dataObj['目標 ROAS']}`,
+        `• 目標名單／訂單數：${dataObj['目標名單數／訂單數']}`,
+        `• 過往平均客單價 (AOV)：${dataObj['過往平均客單價 (AOV)']}`,
+        '',
+        '三、目標受眾（TA）',
+        `• 基本輪廓：性別 ${dataObj['TA 性別']}｜年齡 ${dataObj['TA 年齡層']}｜地區 ${dataObj['TA 地區']}｜語言 ${dataObj['TA 語言']}`,
+        `• 核心客群描述：${dataObj['核心客群描述']}`,
+        `• 受眾痛點與購買動機：${dataObj['受眾痛點與動機']}`,
+        `• 既有名單資產：${dataObj['既有名單資產']}`,
+        '',
+        '四、推廣產品／服務資訊',
+        `• 主推產品名稱：${dataObj['主推產品名稱']}`,
+        `• 活動優惠／誘因：${dataObj['活動優惠 (Offer)']}`,
+        `• 核心賣點 1：${dataObj['核心賣點 1']}`,
+        `• 核心賣點 2：${dataObj['核心賣點 2']}`,
+        `• 核心賣點 3：${dataObj['核心賣點 3']}`,
+        `• 法規或溝通禁忌：${dataObj['法規或溝通禁忌']}`,
+        '',
+        '五、預算與媒體平台規劃',
+        `• 總預算：${dataObj['廣告總預算 (未稅)']}`,
+        `• 偏好投放平台：${dataObj['偏好投放平台']}`,
+        '',
+        '六、廣告素材與文案需求',
+        `• 素材提供方式：${dataObj['素材提供方式']}`,
+        `• 預計素材類型：${dataObj['預計素材類型']}`,
+        `• 品牌素材雲端連結：${dataObj['品牌視覺規範／雲端連結']}`,
+        '',
+        '七、導流目的地與數據追蹤',
+        `• 導向頁面類型：${dataObj['導向頁面類型']}`,
+        `• 導向網址：${dataObj['導向網址']}`,
+        `• 已安裝追蹤工具：${dataObj['已安裝追蹤工具']}`,
+        '',
+        '八、競品與風格參考',
+        `• 主要競爭對手：\n${dataObj['主要競爭對手']}`,
+        `• 風格／案例參考：${dataObj['喜歡的風格／案例參考']}`,
+      ];
+
+      return {
+        dataObj,
+        plainText: lines.join('\n'),
+        subject: `【數位廣告 Brief】${dataObj['公司／品牌名稱']} - ${dataObj['專案／活動名稱']}`
+      };
+    }
+
+    // =========================================================================
+    // 4. 必填驗證與送出流程
+    // =========================================================================
+    const validationBanner = document.getElementById('validation-banner');
+    const submitBtn = document.getElementById('submit-btn');
+    const submitText = document.getElementById('submit-text');
+    const resultModal = document.getElementById('result-modal');
+    const modalIconWrapper = document.getElementById('modal-icon-wrapper');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const summaryPreview = document.getElementById('summary-preview');
+
+    let lastPayload = { plainText: '', subject: '' };
+
+    function showModal({ success, title, desc, plainText, subject }) {
+      lastPayload = { plainText, subject };
+      summaryPreview.value = plainText;
+      modalTitle.textContent = title;
+      modalDesc.textContent = desc;
+
+      if (success) {
+        modalIconWrapper.className = 'w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0';
+        modalIconWrapper.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+      } else {
+        modalIconWrapper.className = 'w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0';
+        modalIconWrapper.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+      }
+
+      resultModal.classList.remove('hidden');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      validationBanner.classList.add('hidden');
+
+      // 驗證必填欄位
+      const requiredIds = ['company', 'project', 'contactName', 'contactInfo'];
+      let firstInvalid = null;
+
+      requiredIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) {
+          el.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/20');
+          if (!firstInvalid) firstInvalid = el;
+        } else {
+          el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
+        }
+      });
+
+      if (firstInvalid) {
+        validationBanner.classList.remove('hidden');
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid.focus();
+        return;
+      }
+
+      const { dataObj, plainText, subject } = collectFormData();
+
+      // 若未設定代理商信箱，直接開啟備援 Modal
+      if (!agencyEmail) {
+        showModal({
+          success: false,
+          title: '已為您整理好需求單內容！',
+          desc: '由於此頁面尚未設定自動接收信箱，請點擊下方按鈕以「Email 寄出」、「一鍵複製」或「下載 .txt 檔」交付給您的行銷窗口。',
+          plainText,
+          subject
+        });
+        return;
+      }
+
+      // 嘗試透過 FormSubmit.co AJAX 送出
+      submitBtn.disabled = true;
+      submitText.textContent = '傳送中...';
+
+      try {
+        const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(agencyEmail)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            _subject: subject,
+            _template: 'table',
+            ...dataObj
+          })
+        });
+
+        if (response.ok) {
+          showModal({
+            success: true,
+            title: '需求單已成功送出！',
+            desc: `系統已將您的專案需求寄送至 ${agencyEmail}，您也可以保留下方摘要備存。`,
+            plainText,
+            subject
+          });
+        } else {
+          throw new Error('伺服器回應異常');
+        }
+      } catch (err) {
+        showModal({
+          success: false,
+          title: '已為您整理好需求單內容',
+          desc: '自動寄送服務目前暫時無法連線（可能為離線或網路限制）。請使用下方按鈕直接寄出、複製或下載檔案，確保您的資料不會遺失。',
+          plainText,
+          subject
+        });
+      } finally {
+        submitBtn.disabled = false;
+        submitText.textContent = '送出需求單';
+      }
+    });
+
+    // =========================================================================
+    // 5. Modal 備援按鈕：mailto、複製、下載 .txt、關閉
+    // =========================================================================
+    document.getElementById('mailto-btn').addEventListener('click', () => {
+      const to = agencyEmail ? encodeURIComponent(agencyEmail) : '';
+      const sub = encodeURIComponent(lastPayload.subject);
+      const body = encodeURIComponent(lastPayload.plainText);
+      window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const copyBtnText = document.getElementById('copy-btn-text');
+      summaryPreview.select();
+      summaryPreview.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        copyBtnText.textContent = '已複製！';
+        setTimeout(() => { copyBtnText.textContent = '一鍵複製內容'; }, 2000);
+      } catch (e) {
+        copyBtnText.textContent = '請手動複製';
+      }
+    });
+
+    document.getElementById('download-btn').addEventListener('click', () => {
+      const blob = new Blob([lastPayload.plainText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = (document.getElementById('company').value.trim() || 'client').replace(/[\\/:*?"<>|]/g, '_');
+      a.download = `數位廣告Brief_${safeName}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      resultModal.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
