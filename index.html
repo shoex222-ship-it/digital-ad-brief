@@ -33,7 +33,6 @@
     }
   </script>
   <style>
-    /* 平滑捲動與細緻表單焦點樣式 */
     html {
       scroll-behavior: smooth;
     }
@@ -50,45 +49,10 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- 頂部代理商設定列（可摺疊，方便行銷人員設定接收信箱） -->
-  <div class="bg-indigoDeep-900 text-indigo-100 text-sm">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6">
-      <div class="flex items-center justify-between py-2.5">
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400" id="email-status-dot"></span>
-          <span class="text-xs sm:text-sm" id="email-status-text">代理商接收信箱：尚未設定（送出時將提供備援寄送選項）</span>
-        </div>
-        <button type="button" id="toggle-settings-btn" class="text-xs font-medium text-white bg-indigoDeep-800 hover:bg-indigoDeep-700 px-3 py-1 rounded-full transition flex items-center gap-1">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span>設定接收信箱</span>
-        </button>
-      </div>
-      
-      <!-- 摺疊設定內容 -->
-      <div id="settings-panel" class="hidden pb-4 pt-2 border-t border-indigoDeep-800">
-        <div class="bg-indigoDeep-800/60 rounded-xl p-4 space-y-3">
-          <p class="text-xs text-indigo-200 leading-relaxed">
-            <strong>代理商用設定：</strong>輸入欲接收客戶表單的 Email 地址後，客戶點擊送出時，系統將透過 <a href="https://formsubmit.co/" target="_blank" rel="noopener noreferrer" class="underline text-white hover:text-indigo-200">FormSubmit.co</a> 免費無後端服務直接將結構化資料寄送至該信箱。（首次使用時，FormSubmit 會寄送一封驗證信給該信箱，點擊啟用即可開始收信。）
-          </p>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input type="email" id="agency-email-input" placeholder="例如：account@your-agency.com" class="flex-1 px-3 py-2 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
-            <button type="button" id="save-email-btn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg text-sm transition whitespace-nowrap">
-              儲存設定
-            </button>
-          </div>
-          <p class="text-[11px] text-indigo-300">
-            * 提示：您也可以在網址後方加上 <code>?to=您的信箱</code>（例如 <code>index.html?to=hi@agency.com</code>），直接將專屬連結傳給客戶，表單就會自動帶入接收信箱！
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 頁首品牌標題區 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- 可自由替換的簡潔幾何 Logo -->
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigoDeep-700 to-indigoDeep-900 flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0">
           M
         </div>
@@ -562,73 +526,13 @@
 
   <script>
     // =========================================================================
-    // 1. 代理商接收信箱設定（支援 localStorage 與 URL 參數 ?to=email）
+    // Web3Forms 金鑰與備援信箱設定
     // =========================================================================
-    const STORAGE_KEY = 'digital_ad_brief_agency_email';
-    let agencyEmail = '';
-
-    const toggleSettingsBtn = document.getElementById('toggle-settings-btn');
-    const settingsPanel = document.getElementById('settings-panel');
-    const agencyEmailInput = document.getElementById('agency-email-input');
-    const saveEmailBtn = document.getElementById('save-email-btn');
-    const emailStatusDot = document.getElementById('email-status-dot');
-    const emailStatusText = document.getElementById('email-status-text');
-
-    function updateEmailStatusUI() {
-      if (agencyEmail) {
-        emailStatusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
-        emailStatusText.textContent = `代理商接收信箱：${agencyEmail}`;
-        agencyEmailInput.value = agencyEmail;
-      } else {
-        emailStatusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
-        emailStatusText.textContent = '代理商接收信箱：尚未設定（送出時將提供備援寄送選項）';
-      }
-    }
-
-    function initAgencyEmail() {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const paramEmail = urlParams.get('to');
-        if (paramEmail && paramEmail.includes('@')) {
-          agencyEmail = paramEmail.trim();
-        } else {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) agencyEmail = saved.trim();
-        }
-      } catch (e) {
-        // 忽略受限環境下的 localStorage 錯誤
-      }
-      updateEmailStatusUI();
-    }
-
-    toggleSettingsBtn.addEventListener('click', () => {
-      settingsPanel.classList.toggle('hidden');
-    });
-
-    saveEmailBtn.addEventListener('click', () => {
-      const val = agencyEmailInput.value.trim();
-      if (val && !val.includes('@')) {
-        agencyEmailInput.focus();
-        agencyEmailInput.classList.add('ring-2', 'ring-rose-500');
-        return;
-      }
-      agencyEmailInput.classList.remove('ring-2', 'ring-rose-500');
-      agencyEmail = val;
-      try {
-        if (agencyEmail) {
-          localStorage.setItem(STORAGE_KEY, agencyEmail);
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch (e) {}
-      updateEmailStatusUI();
-      settingsPanel.classList.add('hidden');
-    });
-
-    initAgencyEmail();
+    const WEB3FORMS_ACCESS_KEY = '7797501a-aed5-4888-8dd3-840a20f0f6d5';
+    const BACKUP_EMAIL = 'josh.hsu@moreasy.com.tw';
 
     // =========================================================================
-    // 2. 填寫進度條即時計算
+    // 填寫進度條即時計算
     // =========================================================================
     const form = document.getElementById('brief-form');
     const progressBar = document.getElementById('progress-bar');
@@ -656,7 +560,7 @@
     form.addEventListener('change', updateProgress);
 
     // =========================================================================
-    // 3. 收集表單資料並產生結構化物件與純文字摘要
+    // 收集表單資料並產生結構化物件與純文字摘要
     // =========================================================================
     function collectFormData() {
       const getCheckedValues = (name) => {
@@ -763,7 +667,7 @@
     }
 
     // =========================================================================
-    // 4. 必填驗證與送出流程
+    // 必填驗證與 Web3Forms 送出流程
     // =========================================================================
     const validationBanner = document.getElementById('validation-banner');
     const submitBtn = document.getElementById('submit-btn');
@@ -797,7 +701,6 @@
       e.preventDefault();
       validationBanner.classList.add('hidden');
 
-      // 驗證必填欄位
       const requiredIds = ['company', 'project', 'contactName', 'contactInfo'];
       let firstInvalid = null;
 
@@ -820,52 +723,42 @@
 
       const { dataObj, plainText, subject } = collectFormData();
 
-      // 若未設定代理商信箱，直接開啟備援 Modal
-      if (!agencyEmail) {
-        showModal({
-          success: false,
-          title: '已為您整理好需求單內容！',
-          desc: '由於此頁面尚未設定自動接收信箱，請點擊下方按鈕以「Email 寄出」、「一鍵複製」或「下載 .txt 檔」交付給您的行銷窗口。',
-          plainText,
-          subject
-        });
-        return;
-      }
-
-      // 嘗試透過 FormSubmit.co AJAX 送出
       submitBtn.disabled = true;
       submitText.textContent = '傳送中...';
 
       try {
-        const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(agencyEmail)}`, {
+        const response = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
           body: JSON.stringify({
-            _subject: subject,
-            _template: 'table',
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: subject,
+            from_name: dataObj['公司／品牌名稱'] || '數位廣告需求單',
             ...dataObj
           })
         });
 
-        if (response.ok) {
+        const result = await response.json();
+
+        if (response.ok && result.success) {
           showModal({
             success: true,
             title: '需求單已成功送出！',
-            desc: `系統已將您的專案需求寄送至 ${agencyEmail}，您也可以保留下方摘要備存。`,
+            desc: '感謝您的填寫，我們已收到您的專案需求，您也可以保留下方摘要備存。',
             plainText,
             subject
           });
         } else {
-          throw new Error('伺服器回應異常');
+          throw new Error(result.message || '伺服器回應異常');
         }
       } catch (err) {
         showModal({
           success: false,
           title: '已為您整理好需求單內容',
-          desc: '自動寄送服務目前暫時無法連線（可能為離線或網路限制）。請使用下方按鈕直接寄出、複製或下載檔案，確保您的資料不會遺失。',
+          desc: '自動寄送服務目前暫時無法連線。請使用下方按鈕直接寄出、複製或下載檔案，確保您的資料不會遺失。',
           plainText,
           subject
         });
@@ -876,10 +769,10 @@
     });
 
     // =========================================================================
-    // 5. Modal 備援按鈕：mailto、複製、下載 .txt、關閉
+    // Modal 備援按鈕：mailto、複製、下載 .txt、關閉
     // =========================================================================
     document.getElementById('mailto-btn').addEventListener('click', () => {
-      const to = agencyEmail ? encodeURIComponent(agencyEmail) : '';
+      const to = encodeURIComponent(BACKUP_EMAIL);
       const sub = encodeURIComponent(lastPayload.subject);
       const body = encodeURIComponent(lastPayload.plainText);
       window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
